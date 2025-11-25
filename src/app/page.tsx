@@ -1,3 +1,4 @@
+
 'use client';
 import { ReadingForm } from '@/components/reading-form';
 import { ReadingHistory } from '@/components/reading-history';
@@ -13,7 +14,7 @@ import { AlertTriangle, Loader } from 'lucide-react';
 function Logo() {
   return (
     <svg
-      xmlns="http://wwws.w3.org/2000/svg"
+      xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -71,12 +72,12 @@ export default function Home() {
     }
 
     return (
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-        <div className="lg:col-span-1 flex flex-col gap-8">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 animate-fade-in-up">
+        <div className="lg:col-span-1 flex flex-col gap-8" style={{ animationDelay: '0.2s' }}>
           <ReadingForm />
           <TrendAnalysis />
         </div>
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2" style={{ animationDelay: '0.4s' }}>
           <ReadingHistory />
         </div>
       </div>

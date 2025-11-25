@@ -1,3 +1,4 @@
+
 import type {Config} from 'tailwindcss';
 
 export default {
@@ -97,10 +98,21 @@ export default {
             height: '0',
           },
         },
+        'fade-in-up': {
+            '0%': { opacity: '0', transform: 'translateY(10px)' },
+            '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        'fade-out': {
+            '0%': { opacity: '1' },
+            '80%': { opacity: '1' },
+            '100%': { opacity: '0', visibility: 'hidden' },
+        },
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
+        'fade-in-up': 'fade-in-up 0.5s ease-out forwards',
+        'fade-out': 'fade-out 3s ease-out forwards',
       },
     },
   },
