@@ -1,0 +1,99 @@
+/**
+ * Core Philosophy: This ruleset enforces a strict user-ownership model. All data
+ * is considered private and can only be accessed by the user who created it. There
+ * is no public or shared data.
+ *
+ * Data Structure: The database uses a hierarchical structure where all user-specific
+ * data (profile, blood sugar readings, blood pressure readings) is nested under a
+ * top-level /users collection, keyed by the user's unique ID (UID). This path-based
+ * ownership simplifies rules and enhances performance.
+ *   - /users/{userId} -> User profile document
+ *   - /users/{userId}/bloodSugarReadings/{readingId} -> User's private readings
+ *   - /users/{userId}/bloodPressureReadings/{readingId} -> User's private readings
+ *
+ * Key Security Decisions:
+ * - Deny-by-default: Access is forbidden unless explicitly granted.
+ * - Path-based Security: Authorization is determined by matching the authenticated
+ *   user's UID with the {userId} wildcard in the document path. This avoids costly
+ *   cross-document `get()` calls.
+ * - No User Enumeration: Listing the top-level /users collection is explicitly
+ *   disallowed to protect user privacy.
+ * - Relational Integrity: On creation, documents must contain an internal ID
+ *   (e.g., `userId`) that matches the ID in the path, ensuring data consistency.
+ *   These relational IDs are immutable and cannot be changed on update.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions to improve readability and maintainability.
+
+    /**
+     * Checks if a user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the authenticated user's UID matches the provided userId from the path.
+     * This is the foundation of the ownership model.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * For update/delete operations, checks if the document exists AND the user owns it.
+     * This prevents unauthorized modifications and writes to non-existent documents.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Manages user profile documents.
+     * @path /users/{userId}
+     * @allow A user (auth.uid='user123') can (create) their own profile at /users/user123.
+     * @deny An anonymous user cannot (get) any user profile. A user (auth.uid='userABC') cannot (update) the profile at /users/userXYZ.
+     * @principle Restricts access to a user's own data tree and prevents user enumeration.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false; // CRITICAL: Prevents listing all users in the database.
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Manages a user's private blood sugar readings.
+     * @path /users/{userId}/bloodSugarReadings/{readingId}
+     * @allow A user (auth.uid='user123') can (list) all documents in their own /users/user123/bloodSugarReadings subcollection.
+     * @deny A user (auth.uid='userABC') cannot (get) a reading from /users/userXYZ/bloodSugarReadings.
+     * @principle Enforces document ownership for all operations and validates relational integrity.
+     */
+    match /users/{userId}/bloodSugarReadings/{readingId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId && request.resource.data.id == readingId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Manages a user's private blood pressure readings.
+     * @path /users/{userId}/bloodPressureReadings/{readingId}
+     * @allow A user (auth.uid='user123') can (create) a new reading in /users/user123/bloodPressureReadings.
+     * @deny A user (auth.uid='userABC') cannot (delete) a reading from /users/userXYZ/bloodPressureReadings.
+     * @principle Enforces document ownership for all operations and validates relational integrity.
+     */
+    match /users/{userId}/bloodPressureReadings/{readingId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId && request.resource.data.id == readingId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}
