@@ -1,7 +1,7 @@
 "use client";
 
-import { useFormState, useFormStatus } from "react-dom";
-import { useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef } from "react";
+import { useFormStatus } from "react-dom";
 import { Droplets, HeartPulse, PlusCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,7 @@ function SubmitButton() {
 
 export function ReadingForm() {
   const initialState = { message: null, errors: {}, success: false };
-  const [state, dispatch] = useFormState(addReading, initialState);
+  const [state, dispatch] = useActionState(addReading, initialState);
   const formRef = useRef<HTMLFormElement>(null);
   const { toast } = useToast();
 
