@@ -48,7 +48,7 @@ export function TrendAnalysis() {
   };
 
   return (
-    <Card className="shadow-lg">
+    <Card className="shadow-lg animate-fade-in-up">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 font-headline text-lg">
           <BrainCircuit className="h-5 w-5" /> AI Trend Analysis

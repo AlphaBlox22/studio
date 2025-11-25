@@ -5,10 +5,12 @@ import { ReadingHistory } from '@/components/reading-history';
 import { TrendAnalysis } from '@/components/trend-analysis';
 import { useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { AlertTriangle, Loader } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Loader } from 'lucide-react';
+import { TrackerSelection } from '@/components/tracker-selection';
+import { Button } from '@/components/ui/button';
 
 
 function Logo() {
@@ -55,6 +57,7 @@ function ErrorState({ error }: { error: Error | null }) {
 export default function Home() {
   const { user, isUserLoading, userError } = useUser();
   const router = useRouter();
+  const [activeTracker, setActiveTracker] = useState<'sugar' | 'bp' | null>(null);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -62,26 +65,45 @@ export default function Home() {
     }
   }, [user, isUserLoading, router]);
 
+  const renderDashboard = () => (
+    <>
+       <div className="flex items-center mb-6">
+        <Button variant="ghost" size="icon" onClick={() => setActiveTracker(null)}>
+            <ArrowLeft className="h-5 w-5" />
+        </Button>
+        <h2 className="text-xl font-semibold ml-2">
+            Now Tracking: {activeTracker === 'sugar' ? 'Blood Sugar' : 'Blood Pressure'}
+        </h2>
+       </div>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+        <div className="lg:col-span-1 flex flex-col gap-8" style={{ animationDelay: '0.2s' }}>
+          <ReadingForm tracker={activeTracker} />
+          {activeTracker === 'sugar' && <TrendAnalysis />}
+        </div>
+        <div className="lg:col-span-2" style={{ animationDelay: '0.4s' }}>
+          <ReadingHistory />
+        </div>
+      </div>
+    </>
+  );
+
   const renderContent = () => {
-    if (isUserLoading || !user) {
+    if (isUserLoading || (!user && !userError)) {
       return <LoadingState />;
     }
 
     if (userError) {
       return <ErrorState error={userError} />;
     }
+    
+    if (user) {
+        if (!activeTracker) {
+            return <TrackerSelection onSelect={setActiveTracker} />;
+        }
+        return renderDashboard();
+    }
 
-    return (
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 animate-fade-in-up">
-        <div className="lg:col-span-1 flex flex-col gap-8" style={{ animationDelay: '0.2s' }}>
-          <ReadingForm />
-          <TrendAnalysis />
-        </div>
-        <div className="lg:col-span-2" style={{ animationDelay: '0.4s' }}>
-          <ReadingHistory />
-        </div>
-      </div>
-    );
+    return null;
   };
 
   return (

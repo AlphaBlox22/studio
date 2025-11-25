@@ -9,10 +9,24 @@ import { initializeFirebase } from '@/firebase'; // Keep for client-side SDK on 
 
 
 const readingSchema = z.object({
-  bloodSugar: z.coerce.number().positive('Blood sugar must be a positive number.'),
-  bloodPressureSystolic: z.coerce.number().positive('Systolic BP must be a positive number.'),
-  bloodPressureDiastolic: z.coerce.number().positive('Diastolic BP must be a positive number.'),
+  bloodSugar: z.coerce.number().optional(),
+  bloodPressureSystolic: z.coerce.number().optional(),
+  bloodPressureDiastolic: z.coerce.number().optional(),
+  tracker: z.enum(['sugar', 'bp']),
+}).refine(data => {
+    if (data.tracker === 'sugar') {
+        return data.bloodSugar !== undefined && data.bloodSugar > 0;
+    }
+    if (data.tracker === 'bp') {
+        return data.bloodPressureSystolic !== undefined && data.bloodPressureSystolic > 0 &&
+               data.bloodPressureDiastolic !== undefined && data.bloodPressureDiastolic > 0;
+    }
+    return false;
+}, {
+    message: "Invalid reading data for the selected tracker.",
+    path: ['tracker'],
 });
+
 
 const authSchema = z.object({
     email: z.string().email('Please enter a valid email.'),
@@ -25,6 +39,7 @@ type State = {
     bloodSugar?: string[];
     bloodPressureSystolic?: string[];
     bloodPressureDiastolic?: string[];
+    tracker?: string[];
   };
   message?: string | null;
   success?: boolean;
@@ -60,6 +75,7 @@ export async function addReading(
     bloodSugar: formData.get('bloodSugar'),
     bloodPressureSystolic: formData.get('bloodPressureSystolic'),
     bloodPressureDiastolic: formData.get('bloodPressureDiastolic'),
+    tracker: formData.get('tracker'),
   });
 
   if (!validatedFields.success) {
@@ -69,12 +85,18 @@ export async function addReading(
       success: false,
     };
   }
+  
+  const { bloodSugar, bloodPressureSystolic, bloodPressureDiastolic } = validatedFields.data;
 
   try {
     const userId = await getUserId();
     const { firestore } = initializeFirebase();
     // Note: addReading is non-blocking, so we don't await it.
-    dbAddReading(firestore, userId, validatedFields.data);
+    dbAddReading(firestore, userId, {
+        bloodSugar: bloodSugar || 0,
+        bloodPressureSystolic: bloodPressureSystolic || 0,
+        bloodPressureDiastolic: bloodPressureDiastolic || 0,
+    });
     revalidatePath('/');
     return { message: 'Reading added successfully.', success: true };
   } catch (error: any) {
@@ -98,12 +120,18 @@ export async function getAnalysis() {
     }
 
     const analysisInput = {
-      bloodSugarReadings: readings.map(r => ({
+      bloodSugarReadings: readings
+        .filter(r => r.bloodSugar > 0) // Only analyze readings with blood sugar
+        .map(r => ({
         value: r.bloodSugar,
         // Timestamps from firestore might be date objects, ensure they are ISO strings
         timestamp: new Date(r.timestamp).toISOString(),
       })),
     };
+
+    if (analysisInput.bloodSugarReadings.length < 3) {
+       return { analysis: "Not enough blood sugar readings to analyze. Please add at least 3 blood sugar readings." };
+    }
 
     const result = await analyzeBloodSugarTrends(analysisInput);
     return { analysis: result.trends };

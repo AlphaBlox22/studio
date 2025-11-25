@@ -20,7 +20,7 @@ function SubmitButton() {
   );
 }
 
-export function ReadingForm() {
+export function ReadingForm({ tracker }: { tracker: 'sugar' | 'bp' | null }) {
   const initialState = { message: null, errors: {}, success: false };
   const [state, dispatch] = useActionState(addReading, initialState);
   const formRef = useRef<HTMLFormElement>(null);
@@ -52,47 +52,55 @@ export function ReadingForm() {
     }
   }, [state, toast]);
 
+  if (!tracker) return null;
+
   return (
-    <Card className="w-full shadow-lg">
+    <Card className="w-full shadow-lg animate-fade-in-up">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 font-headline text-lg">
-          <PlusCircle className="h-5 w-5 text-primary-foreground" /> Add New Reading
+          <PlusCircle className="h-5 w-5 text-primary-foreground" />
+          Add New {tracker === 'sugar' ? 'Blood Sugar' : 'Blood Pressure'} Reading
         </CardTitle>
       </CardHeader>
       <CardContent>
         <form action={dispatch} ref={formRef} className="space-y-6">
-          <div className="space-y-2">
-            <Label htmlFor="bloodSugar" className="flex items-center gap-2">
-              <Droplets className="h-4 w-4 text-primary-foreground" />
-              Blood Sugar (mg/dL)
-            </Label>
-            <Input id="bloodSugar" name="bloodSugar" type="number" placeholder="e.g., 120" required />
-            {state?.errors?.bloodSugar && (
-              <p className="text-sm font-medium text-destructive">{state.errors.bloodSugar[0]}</p>
-            )}
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <input type="hidden" name="tracker" value={tracker} />
+          {tracker === 'sugar' && (
             <div className="space-y-2">
-              <Label htmlFor="bloodPressureSystolic" className="flex items-center gap-2">
-                <HeartPulse className="h-4 w-4 text-destructive" />
-                Systolic BP
+              <Label htmlFor="bloodSugar" className="flex items-center gap-2">
+                <Droplets className="h-4 w-4 text-primary-foreground" />
+                Blood Sugar (mg/dL)
               </Label>
-              <Input id="bloodPressureSystolic" name="bloodPressureSystolic" type="number" placeholder="e.g., 130" required />
-              {state?.errors?.bloodPressureSystolic && (
-                <p className="text-sm font-medium text-destructive">{state.errors.bloodPressureSystolic[0]}</p>
+              <Input id="bloodSugar" name="bloodSugar" type="number" placeholder="e.g., 120" required defaultValue="0" />
+              {state?.errors?.bloodSugar && (
+                <p className="text-sm font-medium text-destructive">{state.errors.bloodSugar[0]}</p>
               )}
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="bloodPressureDiastolic" className="flex items-center gap-2">
-                <HeartPulse className="h-4 w-4 text-destructive" />
-                Diastolic BP
-              </Label>
-              <Input id="bloodPressureDiastolic" name="bloodPressureDiastolic" type="number" placeholder="e.g., 85" required />
-              {state?.errors?.bloodPressureDiastolic && (
-                <p className="text-sm font-medium text-destructive">{state.errors.bloodPressureDiastolic[0]}</p>
-              )}
+          )}
+          {tracker === 'bp' && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="bloodPressureSystolic" className="flex items-center gap-2">
+                  <HeartPulse className="h-4 w-4 text-destructive" />
+                  Systolic BP
+                </Label>
+                <Input id="bloodPressureSystolic" name="bloodPressureSystolic" type="number" placeholder="e.g., 130" required defaultValue="0" />
+                {state?.errors?.bloodPressureSystolic && (
+                  <p className="text-sm font-medium text-destructive">{state.errors.bloodPressureSystolic[0]}</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="bloodPressureDiastolic" className="flex items-center gap-2">
+                  <HeartPulse className="h-4 w-4 text-destructive" />
+                  Diastolic BP
+                </Label>
+                <Input id="bloodPressureDiastolic" name="bloodPressureDiastolic" type="number" placeholder="e.g., 85" required defaultValue="0" />
+                {state?.errors?.bloodPressureDiastolic && (
+                  <p className="text-sm font-medium text-destructive">{state.errors.bloodPressureDiastolic[0]}</p>
+                )}
+              </div>
             </div>
-          </div>
+          )}
           <SubmitButton />
         </form>
       </CardContent>
