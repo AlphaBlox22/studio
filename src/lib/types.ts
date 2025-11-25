@@ -1,8 +1,10 @@
+
 export type Reading = {
   id: string;
   bloodSugar: number;
   bloodPressureSystolic: number;
   bloodPressureDiastolic: number;
+  pulse: number;
   timestamp: string; // ISO string
 };
 

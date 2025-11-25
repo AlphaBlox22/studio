@@ -1,3 +1,4 @@
+
 'use client';
 import { format } from 'date-fns';
 import { Clock, Droplets, HeartPulse, History } from 'lucide-react';
@@ -90,26 +91,35 @@ export function ReadingHistory() {
         <Table>
           <TableHeader className="sticky top-0 bg-card">
             <TableRow>
-              <TableHead className="w-[250px]"><Clock className="inline-block h-4 w-4 mr-1" />Date & Time</TableHead>
+              <TableHead className="w-[200px]"><Clock className="inline-block h-4 w-4 mr-1" />Date & Time</TableHead>
               <TableHead className="text-center"><Droplets className="inline-block h-4 w-4 mr-1" />Blood Sugar</TableHead>
-              <TableHead className="text-right"><HeartPulse className="inline-block h-4 w-4 mr-1" />Blood Pressure</TableHead>
+              <TableHead className="text-center"><HeartPulse className="inline-block h-4 w-4 mr-1" />Blood Pressure</TableHead>
+              <TableHead className="text-right"><HeartPulse className="inline-block h-4 w-4 mr-1" />Pulse</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {readings.map((reading) => {
-              const badgeInfo = getBloodSugarBadgeInfo(reading.bloodSugar);
+              const badgeInfo = reading.bloodSugar > 0 ? getBloodSugarBadgeInfo(reading.bloodSugar) : null;
+              const hasBp = reading.bloodPressureSystolic > 0 && reading.bloodPressureDiastolic > 0;
               return (
                 <TableRow key={reading.id}>
                   <TableCell className="font-medium">
                     {format(new Date(reading.timestamp), "MMM d, yyyy 'at' h:mm a")}
                   </TableCell>
                   <TableCell className="text-center">
-                    <Badge variant={badgeInfo.variant} className={cn('font-semibold', badgeInfo.className)}>
-                      {reading.bloodSugar} mg/dL
-                    </Badge>
+                    {badgeInfo ? (
+                        <Badge variant={badgeInfo.variant} className={cn('font-semibold', badgeInfo.className)}>
+                        {reading.bloodSugar} mg/dL
+                        </Badge>
+                    ) : (
+                        <span className="text-muted-foreground">--</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-center tabular-nums">
+                     {hasBp ? `${reading.bloodPressureSystolic} / ${reading.bloodPressureDiastolic}` : <span className="text-muted-foreground">--</span>}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {reading.bloodPressureSystolic} / {reading.bloodPressureDiastolic} mmHg
+                    {reading.pulse > 0 ? `${reading.pulse} BPM` : <span className="text-muted-foreground">--</span>}
                   </TableCell>
                 </TableRow>
               );

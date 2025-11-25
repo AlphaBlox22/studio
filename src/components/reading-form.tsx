@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
@@ -78,27 +79,37 @@ export function ReadingForm({ tracker }: { tracker: 'sugar' | 'bp' | null }) {
             </div>
           )}
           {tracker === 'bp' && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="bloodPressureSystolic" className="flex items-center gap-2">
-                  <HeartPulse className="h-4 w-4 text-destructive" />
-                  Systolic BP
-                </Label>
-                <Input id="bloodPressureSystolic" name="bloodPressureSystolic" type="number" placeholder="e.g., 130" required defaultValue="0" />
-                {state?.errors?.bloodPressureSystolic && (
-                  <p className="text-sm font-medium text-destructive">{state.errors.bloodPressureSystolic[0]}</p>
-                )}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="bloodPressureDiastolic" className="flex items-center gap-2">
-                  <HeartPulse className="h-4 w-4 text-destructive" />
-                  Diastolic BP
-                </Label>
-                <Input id="bloodPressureDiastolic" name="bloodPressureDiastolic" type="number" placeholder="e.g., 85" required defaultValue="0" />
-                {state?.errors?.bloodPressureDiastolic && (
-                  <p className="text-sm font-medium text-destructive">{state.errors.bloodPressureDiastolic[0]}</p>
-                )}
-              </div>
+             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                    <Label htmlFor="bloodPressureSystolic" className="flex items-center gap-2">
+                    <HeartPulse className="h-4 w-4 text-destructive" />
+                    SYS (mmHg)
+                    </Label>
+                    <Input id="bloodPressureSystolic" name="bloodPressureSystolic" type="number" placeholder="e.g., 130" required defaultValue="0" />
+                    {state?.errors?.bloodPressureSystolic && (
+                    <p className="text-sm font-medium text-destructive">{state.errors.bloodPressureSystolic[0]}</p>
+                    )}
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="bloodPressureDiastolic" className="flex items-center gap-2">
+                    <HeartPulse className="h-4 w-4 text-destructive" />
+                    DIA (mmHg)
+                    </Label>
+                    <Input id="bloodPressureDiastolic" name="bloodPressureDiastolic" type="number" placeholder="e.g., 85" required defaultValue="0" />
+                    {state?.errors?.bloodPressureDiastolic && (
+                    <p className="text-sm font-medium text-destructive">{state.errors.bloodPressureDiastolic[0]}</p>
+                    )}
+                </div>
+                 <div className="space-y-2 sm:col-span-2">
+                    <Label htmlFor="pulse" className="flex items-center gap-2">
+                    <HeartPulse className="h-4 w-4 text-destructive" />
+                    Pulse (BPM)
+                    </Label>
+                    <Input id="pulse" name="pulse" type="number" placeholder="e.g., 70" required defaultValue="0" />
+                    {state?.errors?.pulse && (
+                    <p className="text-sm font-medium text-destructive">{state.errors.pulse[0]}</p>
+                    )}
+                </div>
             </div>
           )}
           <SubmitButton />

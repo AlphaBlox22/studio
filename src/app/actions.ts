@@ -1,3 +1,4 @@
+
 'use server';
 
 import { z } from 'zod';
@@ -12,6 +13,7 @@ const readingSchema = z.object({
   bloodSugar: z.coerce.number().optional(),
   bloodPressureSystolic: z.coerce.number().optional(),
   bloodPressureDiastolic: z.coerce.number().optional(),
+  pulse: z.coerce.number().optional(),
   tracker: z.enum(['sugar', 'bp']),
 }).refine(data => {
     if (data.tracker === 'sugar') {
@@ -19,7 +21,8 @@ const readingSchema = z.object({
     }
     if (data.tracker === 'bp') {
         return data.bloodPressureSystolic !== undefined && data.bloodPressureSystolic > 0 &&
-               data.bloodPressureDiastolic !== undefined && data.bloodPressureDiastolic > 0;
+               data.bloodPressureDiastolic !== undefined && data.bloodPressureDiastolic > 0 &&
+               data.pulse !== undefined && data.pulse > 0;
     }
     return false;
 }, {
@@ -39,6 +42,7 @@ type State = {
     bloodSugar?: string[];
     bloodPressureSystolic?: string[];
     bloodPressureDiastolic?: string[];
+    pulse?: string[];
     tracker?: string[];
   };
   message?: string | null;
@@ -75,6 +79,7 @@ export async function addReading(
     bloodSugar: formData.get('bloodSugar'),
     bloodPressureSystolic: formData.get('bloodPressureSystolic'),
     bloodPressureDiastolic: formData.get('bloodPressureDiastolic'),
+    pulse: formData.get('pulse'),
     tracker: formData.get('tracker'),
   });
 
@@ -86,7 +91,7 @@ export async function addReading(
     };
   }
   
-  const { bloodSugar, bloodPressureSystolic, bloodPressureDiastolic } = validatedFields.data;
+  const { bloodSugar, bloodPressureSystolic, bloodPressureDiastolic, pulse } = validatedFields.data;
 
   try {
     const userId = await getUserId();
@@ -96,6 +101,7 @@ export async function addReading(
         bloodSugar: bloodSugar || 0,
         bloodPressureSystolic: bloodPressureSystolic || 0,
         bloodPressureDiastolic: bloodPressureDiastolic || 0,
+        pulse: pulse || 0,
     });
     revalidatePath('/');
     return { message: 'Reading added successfully.', success: true };

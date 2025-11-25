@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -32,6 +33,7 @@ export async function getReadings(
       bloodSugar: data.bloodSugar,
       bloodPressureSystolic: data.bloodPressureSystolic,
       bloodPressureDiastolic: data.bloodPressureDiastolic,
+      pulse: data.pulse,
       timestamp: timestamp.toDate().toISOString(),
     });
   });
