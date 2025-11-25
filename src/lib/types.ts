@@ -5,3 +5,5 @@ export type Reading = {
   bloodPressureDiastolic: number;
   timestamp: string; // ISO string
 };
+
+export type ReadingInput = Omit<Reading, 'id' | 'timestamp'>;

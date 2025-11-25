@@ -27,6 +27,7 @@ export function ReadingForm() {
   const { toast } = useToast();
 
   useEffect(() => {
+    if (!state) return; // Initial state can be null
     if (state.message) {
       if (state.success) {
         toast({
@@ -49,7 +50,7 @@ export function ReadingForm() {
         });
       }
     }
-  }, [state]);
+  }, [state, toast]);
 
   return (
     <Card className="w-full shadow-lg">
@@ -66,7 +67,7 @@ export function ReadingForm() {
               Blood Sugar (mg/dL)
             </Label>
             <Input id="bloodSugar" name="bloodSugar" type="number" placeholder="e.g., 120" required />
-            {state.errors?.bloodSugar && (
+            {state?.errors?.bloodSugar && (
               <p className="text-sm font-medium text-destructive">{state.errors.bloodSugar[0]}</p>
             )}
           </div>
@@ -77,7 +78,7 @@ export function ReadingForm() {
                 Systolic BP
               </Label>
               <Input id="bloodPressureSystolic" name="bloodPressureSystolic" type="number" placeholder="e.g., 130" required />
-              {state.errors?.bloodPressureSystolic && (
+              {state?.errors?.bloodPressureSystolic && (
                 <p className="text-sm font-medium text-destructive">{state.errors.bloodPressureSystolic[0]}</p>
               )}
             </div>
@@ -87,7 +88,7 @@ export function ReadingForm() {
                 Diastolic BP
               </Label>
               <Input id="bloodPressureDiastolic" name="bloodPressureDiastolic" type="number" placeholder="e.g., 85" required />
-              {state.errors?.bloodPressureDiastolic && (
+              {state?.errors?.bloodPressureDiastolic && (
                 <p className="text-sm font-medium text-destructive">{state.errors.bloodPressureDiastolic[0]}</p>
               )}
             </div>

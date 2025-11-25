@@ -1,7 +1,13 @@
-import { getReadings } from "@/lib/data";
-import { ReadingForm } from "@/components/reading-form";
-import { ReadingHistory } from "@/components/reading-history";
-import { TrendAnalysis } from "@/components/trend-analysis";
+'use client';
+import { ReadingForm } from '@/components/reading-form';
+import { ReadingHistory } from '@/components/reading-history';
+import { TrendAnalysis } from '@/components/trend-analysis';
+import { useAuth, useUser, initiateAnonymousSignIn } from '@/firebase';
+import { useEffect } from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { AlertTriangle, Loader } from 'lucide-react';
+
 
 function Logo() {
   return (
@@ -21,8 +27,68 @@ function Logo() {
   );
 }
 
-export default async function Home() {
-  const readings = await getReadings();
+function LoadingState() {
+  return (
+    <div className="flex flex-col items-center justify-center min-h-[400px] text-center">
+      <Loader className="h-12 w-12 animate-spin text-primary" />
+      <h2 className="mt-4 text-2xl font-semibold">Loading Your Health Dashboard...</h2>
+      <p className="mt-2 text-muted-foreground">Just a moment while we get things ready.</p>
+    </div>
+  );
+}
+
+function ErrorState({ error }: { error: Error | null }) {
+  return (
+    <Alert variant="destructive" className="max-w-2xl mx-auto">
+      <AlertTriangle className="h-4 w-4" />
+      <AlertTitle>Authentication Error</AlertTitle>
+      <AlertDescription>
+        There was a problem signing you in. Please refresh the page to try again.
+        {error && <p className="mt-2 text-xs font-mono">{error.message}</p>}
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+export default function Home() {
+  const { user, isUserLoading, userError } = useUser();
+  const auth = useAuth();
+
+  useEffect(() => {
+    // When the component mounts, if there is no user and we are not in a loading state,
+    // it means we need to initiate the sign-in process.
+    if (!user && !isUserLoading) {
+      initiateAnonymousSignIn(auth);
+    }
+  }, [user, isUserLoading, auth]);
+
+  const renderContent = () => {
+    if (isUserLoading) {
+      return <LoadingState />;
+    }
+
+    if (userError) {
+      return <ErrorState error={userError} />;
+    }
+
+    if (!user) {
+      // This state is brief, just before anonymous sign-in is initiated.
+      // A loading indicator is appropriate here as well.
+      return <LoadingState />;
+    }
+
+    return (
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+        <div className="lg:col-span-1 flex flex-col gap-8">
+          <ReadingForm />
+          <TrendAnalysis />
+        </div>
+        <div className="lg:col-span-2">
+          <ReadingHistory />
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -35,15 +101,7 @@ export default async function Home() {
         </div>
       </header>
       <main className="flex-1 p-4 md:p-8 container mx-auto">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-          <div className="lg:col-span-1 flex flex-col gap-8">
-            <ReadingForm />
-            <TrendAnalysis />
-          </div>
-          <div className="lg:col-span-2">
-            <ReadingHistory readings={readings} />
-          </div>
-        </div>
+        {renderContent()}
       </main>
     </div>
   );

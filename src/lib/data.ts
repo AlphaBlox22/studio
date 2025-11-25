@@ -1,47 +1,55 @@
-import { type Reading } from "@/lib/types";
+'use client';
 
-// In a real app, this would come from a database.
-// We're mocking it here.
-let readings: Reading[] = [
-  {
-    id: "3",
-    bloodSugar: 140,
-    bloodPressureSystolic: 130,
-    bloodPressureDiastolic: 85,
-    timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), // 2 hours ago
-  },
-  {
-    id: "2",
-    bloodSugar: 105,
-    bloodPressureSystolic: 120,
-    bloodPressureDiastolic: 80,
-    timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(), // yesterday
-  },
-  {
-    id: "1",
-    bloodSugar: 95,
-    bloodPressureSystolic: 118,
-    bloodPressureDiastolic: 78,
-    timestamp: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(), // 2 days ago
-  },
-];
+import {
+  collection,
+  addDoc,
+  getDocs,
+  query,
+  orderBy,
+  limit,
+  Timestamp,
+  Firestore,
+} from 'firebase/firestore';
+import { Reading } from '@/lib/types';
+import { addDocumentNonBlocking } from '@/firebase';
 
-// Simulate network delay
-const delay = (ms: number) => new Promise(res => setTimeout(res, ms));
-
-export async function getReadings(): Promise<Reading[]> {
-  await delay(500);
-  // sort by date descending
-  return readings.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+// This function now requires the db and userId to fetch data for a specific user.
+export async function getReadings(
+  db: Firestore,
+  userId: string
+): Promise<Reading[]> {
+  if (!userId) return [];
+  const readingsCol = collection(db, `users/${userId}/readings`);
+  const q = query(readingsCol, orderBy('timestamp', 'desc'), limit(50));
+  const querySnapshot = await getDocs(q);
+  const readings: Reading[] = [];
+  querySnapshot.forEach(doc => {
+    const data = doc.data();
+    readings.push({
+      id: doc.id,
+      bloodSugar: data.bloodSugar,
+      bloodPressureSystolic: data.bloodPressureSystolic,
+      bloodPressureDiastolic: data.bloodPressureDiastolic,
+      timestamp: (data.timestamp as Timestamp).toDate().toISOString(),
+    });
+  });
+  return readings;
 }
 
-export async function addReading(reading: Omit<Reading, "id" | "timestamp">): Promise<Reading> {
-  await delay(500);
-  const newReading: Reading = {
+// This function now adds a reading to the specified user's subcollection in Firestore.
+export function addReading(
+  db: Firestore,
+  userId: string,
+  reading: Omit<Reading, 'id' | 'timestamp'>
+): void {
+  if (!userId) {
+    console.error('Cannot add reading, user is not authenticated.');
+    return;
+  }
+  const readingsCol = collection(db, `users/${userId}/readings`);
+  const newReading = {
     ...reading,
-    id: String(Date.now()),
-    timestamp: new Date().toISOString(),
+    timestamp: Timestamp.now(),
   };
-  readings.unshift(newReading); // Add to the beginning of the array
-  return newReading;
+  addDocumentNonBlocking(readingsCol, newReading);
 }

@@ -1,78 +1,39 @@
 {
   "entities": {
-    "BloodSugarReading": {
+    "Reading": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "BloodSugarReading",
+      "title": "Reading",
       "type": "object",
-      "description": "Represents a blood sugar reading taken by the user.",
+      "description": "Represents a combined health reading.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the blood sugar reading."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to the User who recorded this reading. (Relationship: User 1:N BloodSugarReading)"
-        },
-        "reading": {
+        "bloodSugar": {
           "type": "number",
-          "description": "The blood sugar reading value."
+          "description": "The blood sugar reading value (mg/dL)."
+        },
+        "bloodPressureSystolic": {
+          "type": "number",
+          "description": "The systolic blood pressure value (mmHg)."
+        },
+        "bloodPressureDiastolic": {
+          "type": "number",
+          "description": "The diastolic blood pressure value (mmHg)."
         },
         "timestamp": {
           "type": "string",
-          "description": "The date and time when the reading was taken.",
-          "format": "date-time"
-        },
-        "notes": {
-          "type": "string",
-          "description": "Optional notes or comments associated with the reading."
-        }
-      },
-      "required": [
-        "id",
-        "userId",
-        "reading",
-        "timestamp"
-      ]
-    },
-    "BloodPressureReading": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "BloodPressureReading",
-      "type": "object",
-      "description": "Represents a blood pressure reading taken by the user.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the blood pressure reading."
+          "format": "date-time",
+          "description": "The server-side timestamp of when the reading was recorded."
         },
         "userId": {
           "type": "string",
-          "description": "Reference to the User who recorded this reading. (Relationship: User 1:N BloodPressureReading)"
-        },
-        "systolic": {
-          "type": "number",
-          "description": "The systolic blood pressure reading value."
-        },
-        "diastolic": {
-          "type": "number",
-          "description": "The diastolic blood pressure reading value."
-        },
-        "timestamp": {
-          "type": "string",
-          "description": "The date and time when the reading was taken.",
-          "format": "date-time"
-        },
-        "notes": {
-          "type": "string",
-          "description": "Optional notes or comments associated with the reading."
+          "description": "The ID of the user who recorded the reading."
         }
       },
       "required": [
-        "id",
-        "userId",
-        "systolic",
-        "diastolic",
-        "timestamp"
+        "bloodSugar",
+        "bloodPressureSystolic",
+        "bloodPressureDiastolic",
+        "timestamp",
+        "userId"
       ]
     },
     "User": {
@@ -83,28 +44,14 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the user."
-        },
-        "email": {
-          "type": "string",
-          "description": "The user's email address.",
-          "format": "email"
-        },
-        "name": {
-          "type": "string",
-          "description": "The user's display name."
+          "description": "Unique identifier for the user (matches auth.uid)."
         }
       },
-      "required": [
-        "id",
-        "email",
-        "name"
-      ]
+      "required": ["id"]
     }
   },
   "auth": {
     "providers": [
-      "password",
       "anonymous"
     ]
   },
@@ -117,56 +64,19 @@
           "schema": {
             "$ref": "#/backend/entities/User"
           },
-          "description": "Stores user profile data. Only the user (identified by userId) can read/write their own document.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            }
-          ]
+          "description": "Stores a document for each user to anchor their subcollections."
         }
       },
       {
-        "path": "/users/{userId}/bloodSugarReadings/{readingId}",
+        "path": "/users/{userId}/readings/{readingId}",
         "definition": {
-          "entityName": "BloodSugarReading",
+          "entityName": "Reading",
           "schema": {
-            "$ref": "#/backend/entities/BloodSugarReading"
+            "$ref": "#/backend/entities/Reading"
           },
-          "description": "Stores blood sugar readings for a specific user. Only the user (identified by userId) can read/write their readings.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
-            {
-              "name": "readingId",
-              "description": "The unique identifier of the blood sugar reading."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/bloodPressureReadings/{readingId}",
-        "definition": {
-          "entityName": "BloodPressureReading",
-          "schema": {
-            "$ref": "#/backend/entities/BloodPressureReading"
-          },
-          "description": "Stores blood pressure readings for a specific user. Only the user (identified by userId) can read/write their readings.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
-            {
-              "name": "readingId",
-              "description": "The unique identifier of the blood pressure reading."
-            }
-          ]
+          "description": "Stores health readings for a specific user. Only the owning user can read/write."
         }
       }
-    ],
-    "reasoning": "The Firestore structure is designed to ensure data isolation and simplified security rules, focusing on path-based ownership. User data, blood sugar readings, and blood pressure readings are stored in collections directly under the user's document, enabling easy management and secure access control. Specifically, this design achieves Authorization Independence by using path-based ownership, eliminating the need for `get()` calls in security rules. Each user's data resides under their `userId` in dedicated collections. QAPs are supported naturally due to the segregation - listing data under `/users/{userId}` only requires ownership checks on the path itself. The design avoids custom claims and relies solely on `request.auth.uid` for authentication, simplifying the security rules."
+    ]
   }
 }
