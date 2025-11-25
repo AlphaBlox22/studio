@@ -33,12 +33,16 @@ export async function initializeAdminApp(): Promise<App> {
     return adminApps[0];
   }
 
-  // During SSR, we should have the service account available.
-  const credential = cert(getServiceAccount() as ServiceAccount);
+  const serviceAccount = getServiceAccount();
 
-  return initializeApp({
-      credential,
-      databaseURL: `https://${firebaseConfig.projectId}.firebaseio.com`,
-      storageBucket: `${firebaseConfig.projectId}.appspot.com`,
-  }, 'firebase-admin');
+  // Conditionally create credentials
+  const credential = serviceAccount ? cert(serviceAccount) : undefined;
+
+  const appOptions = {
+    databaseURL: `https://${firebaseConfig.projectId}.firebaseio.com`,
+    storageBucket: `${firebaseConfig.projectId}.appspot.com`,
+    ...(credential && { credential }), // Only add credential if it exists
+  };
+
+  return initializeApp(appOptions, 'firebase-admin');
 }
