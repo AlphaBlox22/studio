@@ -25,12 +25,14 @@ export async function getReadings(
   const readings: Reading[] = [];
   querySnapshot.forEach(doc => {
     const data = doc.data();
+    // Ensure timestamp is converted correctly
+    const timestamp = data.timestamp as Timestamp;
     readings.push({
       id: doc.id,
       bloodSugar: data.bloodSugar,
       bloodPressureSystolic: data.bloodPressureSystolic,
       bloodPressureDiastolic: data.bloodPressureDiastolic,
-      timestamp: (data.timestamp as Timestamp).toDate().toISOString(),
+      timestamp: timestamp.toDate().toISOString(),
     });
   });
   return readings;
@@ -50,6 +52,7 @@ export function addReading(
   const newReading = {
     ...reading,
     timestamp: Timestamp.now(),
+    userId: userId, // Add userId to the reading
   };
   addDocumentNonBlocking(readingsCol, newReading);
 }

@@ -2,12 +2,11 @@
 
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
-import { addReading as dbAddReading } from '@/lib/data';
+import { addReading as dbAddReading, getReadings as dbGetReadings } from '@/lib/data';
 import { analyzeBloodSugarTrends } from '@/ai/flows/analyze-blood-sugar-trends';
-import { getFirestore } from 'firebase-admin/firestore';
 import { headers } from 'next/headers';
-import { initializeAdminApp } from '@/lib/firebase-admin';
-import { getAuth } from 'firebase-admin/auth';
+import { initializeFirebase } from '@/firebase'; // Keep for client-side SDK on server for user-context actions
+
 
 const readingSchema = z.object({
   bloodSugar: z.coerce.number().positive('Blood sugar must be a positive number.'),
@@ -40,17 +39,16 @@ type AuthState = {
     success: boolean;
 };
 
-// Important: This is a server action. We need to initialize the admin app here.
-// We get the user ID from the custom headers passed by the Firebase Hosting rewrite.
-async function getDbAndUserId() {
-  const adminApp = await initializeAdminApp();
-  const db = getFirestore(adminApp);
+
+async function getUserId() {
   const h = headers();
+  // In a real app, you'd get this from a session or JWT.
+  // For this setup, we rely on the header passed by Firebase App Hosting.
   const userId = h.get('x-gmp-app-user-uid');
   if (!userId) {
     throw new Error('User not authenticated. Cannot perform this action.');
   }
-  return { db, userId };
+  return userId;
 }
 
 
@@ -73,9 +71,10 @@ export async function addReading(
   }
 
   try {
-    const { db, userId } = await getDbAndUserId();
+    const userId = await getUserId();
+    const { firestore } = initializeFirebase();
     // Note: addReading is non-blocking, so we don't await it.
-    dbAddReading(db, userId, validatedFields.data);
+    dbAddReading(firestore, userId, validatedFields.data);
     revalidatePath('/');
     return { message: 'Reading added successfully.', success: true };
   } catch (error: any) {
@@ -85,22 +84,14 @@ export async function addReading(
 
 export async function getAnalysis() {
   try {
-    const { db, userId } = await getDbAndUserId();
+    const userId = await getUserId();
+    const { firestore } = initializeFirebase();
     // For analysis, we will fetch the data on the server.
-    const readingsCol = db.collection(`users/${userId}/readings`);
-    const snapshot = await readingsCol.orderBy('timestamp', 'desc').limit(50).get();
+    const readings = await dbGetReadings(firestore, userId);
     
-    if (snapshot.empty) {
+    if (readings.length === 0) {
        return { analysis: "Not enough data to analyze. Please add at least 3 readings for a meaningful trend analysis." };
     }
-
-    const readings = snapshot.docs.map(doc => {
-      const data = doc.data();
-      return {
-        bloodSugar: data.bloodSugar,
-        timestamp: (data.timestamp as FirebaseFirestore.Timestamp).toDate().toISOString(),
-      };
-    });
 
     if (readings.length < 3) {
       return { analysis: "Not enough data to analyze. Please add at least 3 readings for a meaningful trend analysis." };
@@ -109,7 +100,8 @@ export async function getAnalysis() {
     const analysisInput = {
       bloodSugarReadings: readings.map(r => ({
         value: r.bloodSugar,
-        timestamp: r.timestamp,
+        // Timestamps from firestore might be date objects, ensure they are ISO strings
+        timestamp: new Date(r.timestamp).toISOString(),
       })),
     };
 
@@ -138,31 +130,12 @@ async function authAction(
         };
     }
 
-    const { email, password } = validatedFields.data;
-
-    try {
-        const adminApp = await initializeAdminApp();
-        const auth = getAuth(adminApp);
-
-        if (action === 'signup') {
-            await auth.createUser({ email, password });
-            return { message: 'Signup successful! Please log in.', success: true };
-        } else {
-            // For login, we can't directly sign in on the server.
-            // We return a success message and let the client handle the sign-in attempt.
-            // The client-side logic will use the provided credentials with signInWithEmailAndPassword.
-            // This server action essentially just validates the input on the server.
-            return { message: 'Credentials validated. Please wait while we log you in.', success: true };
-        }
-    } catch (error: any) {
-        let message = 'An unknown error occurred.';
-        if (error.code === 'auth/email-already-exists') {
-            message = 'This email is already in use. Please try logging in.';
-        } else if (error.code) {
-            message = error.message;
-        }
-        return { message, success: false };
-    }
+    // Since we can't perform auth directly on the server without Admin SDK
+    // in this setup, we just validate and pass back to the client.
+    return { 
+        message: action === 'login' ? 'Credentials validated. Please wait while we log you in.' : 'Validation successful. Please complete signup on the client.',
+        success: true 
+    };
 }
 
 
@@ -185,5 +158,18 @@ export async function login(prevState: AuthState, formData: FormData): Promise<A
 }
 
 export async function signup(prevState: AuthState, formData: FormData): Promise<AuthState> {
-    return authAction(formData, 'signup');
+     const validatedFields = authSchema.safeParse({
+        email: formData.get('email'),
+        password: formData.get('password'),
+    });
+
+    if (!validatedFields.success) {
+        return {
+            errors: validatedFields.error.flatten().fieldErrors,
+            message: 'Invalid data. Please check your inputs.',
+            success: false,
+        };
+    }
+    // Return success, client will do the actual signup
+    return { message: 'Signup validation successful! Creating account...', success: true };
 }
