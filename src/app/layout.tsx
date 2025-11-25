@@ -4,7 +4,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { FirebaseClientProvider } from '@/firebase';
 
 export const metadata: Metadata = {
-  title: 'Sugar Track',
+  title: 'Health Tracker',
   description: 'Monitor your blood sugar and blood pressure with ease.',
 };
 

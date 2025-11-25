@@ -24,6 +24,11 @@ export function initiateEmailSignUp(authInstance: Auth, email: string, password:
 /** Initiate email/password sign-in (non-blocking). */
 export function initiateEmailSignIn(authInstance: Auth, email: string, password: string): void {
   // CRITICAL: Call signInWithEmailAndPassword directly. Do NOT use 'await signInWithEmailAndPassword(...)'.
-  signInWithEmailAndPassword(authInstance, email, password);
+  signInWithEmailAndPassword(authInstance, email, password).catch((error) => {
+    // Although we don't block, we should still handle client-side errors
+    // so they can be surfaced to the user if needed (e.g., wrong password).
+    console.error("Sign-in error:", error);
+    // You could use a global error state or toast notification here.
+  });
   // Code continues immediately. Auth state change is handled by onAuthStateChanged listener.
 }

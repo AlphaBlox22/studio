@@ -2,7 +2,8 @@
 import { ReadingForm } from '@/components/reading-form';
 import { ReadingHistory } from '@/components/reading-history';
 import { TrendAnalysis } from '@/components/trend-analysis';
-import { useAuth, useUser, initiateAnonymousSignIn } from '@/firebase';
+import { useUser } from '@/firebase';
+import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -52,29 +53,21 @@ function ErrorState({ error }: { error: Error | null }) {
 
 export default function Home() {
   const { user, isUserLoading, userError } = useUser();
-  const auth = useAuth();
+  const router = useRouter();
 
   useEffect(() => {
-    // When the component mounts, if there is no user and we are not in a loading state,
-    // it means we need to initiate the sign-in process.
-    if (!user && !isUserLoading) {
-      initiateAnonymousSignIn(auth);
+    if (!isUserLoading && !user) {
+      router.push('/login');
     }
-  }, [user, isUserLoading, auth]);
+  }, [user, isUserLoading, router]);
 
   const renderContent = () => {
-    if (isUserLoading) {
+    if (isUserLoading || !user) {
       return <LoadingState />;
     }
 
     if (userError) {
       return <ErrorState error={userError} />;
-    }
-
-    if (!user) {
-      // This state is brief, just before anonymous sign-in is initiated.
-      // A loading indicator is appropriate here as well.
-      return <LoadingState />;
     }
 
     return (
@@ -96,7 +89,7 @@ export default function Home() {
         <div className="container mx-auto flex items-center gap-3">
           <Logo />
           <h1 className="text-2xl font-bold text-primary-foreground font-headline tracking-tight">
-            Sugar Track
+            Health Tracker
           </h1>
         </div>
       </header>
